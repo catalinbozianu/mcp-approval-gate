@@ -1,0 +1,40 @@
+{
+  "name": "mcp-approval-gate",
+  "version": "0.1.0",
+  "description": "An MCP server that puts side-effect tools behind a human approval queue, with a fail-closed role policy, idempotency keys and an audit log.",
+  "license": "MIT",
+  "author": "Catalin Bozianu",
+  "type": "module",
+  "bin": {
+    "mcp-approval-gate": "dist/cli.js"
+  },
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "files": [
+    "dist",
+    "public",
+    "examples"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/cli.js --policy examples/policy.yaml",
+    "dev": "tsx src/cli.ts --policy examples/policy.yaml",
+    "demo": "tsx examples/demo.ts",
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "yaml": "^2.8.0",
+    "zod": "^4.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.19.0",
+    "tsx": "^4.20.0",
+    "typescript": "^5.9.0",
+    "vitest": "^3.2.0"
+  }
+}

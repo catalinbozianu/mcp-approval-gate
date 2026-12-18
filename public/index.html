@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Approval queue</title>
+<style>
+  :root { color-scheme: light dark; --ink: #1a1a1a; --mute: #6b6b6b; --line: #d9d9d9; --bg: #fff; }
+  @media (prefers-color-scheme: dark) { :root { --ink: #ececec; --mute: #9a9a9a; --line: #333; --bg: #141414; } }
+  body { font: 15px/1.45 system-ui, sans-serif; color: var(--ink); background: var(--bg); max-width: 760px; margin: 2rem auto; padding: 0 1rem; }
+  h1 { font-size: 1.3rem; margin: 0 0 .25rem; }
+  h2 { font-size: 1rem; margin: 2rem 0 .5rem; color: var(--mute); font-weight: 600; }
+  .row { border-top: 1px solid var(--line); padding: .9rem 0; }
+  .meta { color: var(--mute); font-size: .85rem; font-variant-numeric: tabular-nums; }
+  .kind { font-weight: 600; }
+  pre { font-size: .8rem; overflow-x: auto; margin: .4rem 0; white-space: pre-wrap; word-break: break-word; }
+  button { font: inherit; padding: .35rem .9rem; margin-right: .4rem; cursor: pointer; border: 1px solid var(--ink); background: none; color: var(--ink); }
+  button.approve { background: var(--ink); color: var(--bg); }
+  .empty, .err { color: var(--mute); }
+</style>
+</head>
+<body>
+<h1>Approval queue</h1>
+<div class="meta" id="state">loading</div>
+<h2>Waiting for you</h2>
+<div id="pending"></div>
+<h2>Recent</h2>
+<div id="recent"></div>
+<script>
+const token = new URLSearchParams(location.hash.slice(1)).get("token") || "";
+const api = (path, opts = {}) =>
+  fetch(path, { ...opts, headers: { authorization: "Bearer " + token, "content-type": "application/json" } })
+    .then((r) => (r.ok ? r.json() : r.json().then((e) => Promise.reject(new Error(e.error)))));
+
+function el(tag, attrs, ...kids) {
+  const n = document.createElement(tag);
+  Object.assign(n, attrs);
+  for (const k of kids) n.append(k);
+  return n;
+}
+
+function row(a, withButtons) {
+  const div = el("div", { className: "row" },
+    el("div", {}, el("span", { className: "kind", textContent: a.kind }), " to ", a.target),
+    el("div", { className: "meta", textContent: `${a.role} · ${new Date(a.createdAt).toLocaleString()} · ${a.status}` }),
+    el("div", { textContent: a.reason }),
+  );
+  if (a.payload != null) div.append(el("pre", { textContent: JSON.stringify(a.payload, null, 2) }));
+  if (a.error || a.note) div.append(el("div", { className: "meta", textContent: a.error || a.note }));
+  if (withButtons) {
+    const decide = (verb, body) => api(`/api/actions/${a.id}/${verb}`, { method: "POST", body: JSON.stringify(body) }).then(load, show);
+    div.append(el("div", {},
+      el("button", { className: "approve", textContent: "Approve", onclick: () => decide("approve", {}) }),
+      el("button", { textContent: "Reject", onclick: () => decide("reject", { note: prompt("Reason (optional)") || undefined }) }),
+    ));
+  }
+  return div;
+}
+
+function show(err) { document.getElementById("state").textContent = err.message; }
+
+function load() {
+  return api("/api/actions").then(({ actions }) => {
+    const pending = actions.filter((a) => a.status === "pending");
+    const recent = actions.filter((a) => a.status !== "pending").slice(0, 20);
+    document.getElementById("pending").replaceChildren(...(pending.length ? pending.map((a) => row(a, true)) : [el("p", { className: "empty", textContent: "Nothing waiting." })]));
+    document.getElementById("recent").replaceChildren(...recent.map((a) => row(a, false)));
+    document.getElementById("state").textContent = `updated ${new Date().toLocaleTimeString()}`;
+  }, show);
+}
+
+load();
+setInterval(load, 3000);
+</script>
+</body>
+</html>

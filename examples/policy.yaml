@@ -1,0 +1,24 @@
+# Fail-closed: a role that is not here, a tool not listed under a role,
+# or a kind not listed under a role is refused.
+#
+# Rules per kind:
+#   auto     run at once, still audited (use for read-only kinds)
+#   approve  wait in the queue until a human approves or rejects
+#   deny     refuse, even though the kind is known
+roles:
+  assistant:
+    tools: [request_action, action_status, list_pending]
+    kinds:
+      lookup: auto
+      send_message: approve
+      pay: deny
+
+  release-bot:
+    tools: [request_action, action_status]
+    kinds:
+      lookup: auto
+      deploy: approve
+
+  # Can only read status. Any request_action call is refused.
+  observer:
+    tools: [action_status, list_pending]
